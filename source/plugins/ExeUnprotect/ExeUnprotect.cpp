@@ -5,7 +5,6 @@
 // plugins that need it in scripts\ or plugins\.
 #include <windows.h>
 #include <mutex>
-#include <stacktrace>
 
 static void Init()
 {
@@ -24,10 +23,12 @@ static void InitOnce()
 // Ultimate ASI Loader is on the call stack while it loads the plugin.
 static bool LoadedByUltimateASILoader()
 {
-    for (const auto& frame : std::stacktrace::current())
+    void* ual_frames[62];
+    USHORT ual_n = CaptureStackBackTrace(0, 62, ual_frames, nullptr);
+    for (USHORT ual_i = 0; ual_i < ual_n; ++ual_i)
     {
         HMODULE m = nullptr;
-        if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)frame.native_handle(), &m) &&
+        if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)ual_frames[ual_i], &m) &&
             GetProcAddress(m, "IsUltimateASILoader"))
             return true;
     }

@@ -2,6 +2,7 @@
 #include "internal.hpp"
 #include "../core/strings.hpp"
 #include <miniz.h>
+#include <algorithm>
 #include <unordered_map>
 
 namespace ual::vfs

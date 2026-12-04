@@ -72,7 +72,7 @@ namespace ual
     {
         std::vector<HMODULE> modules(256);
         DWORD needed = 0;
-        while (K32EnumProcessModules(GetCurrentProcess(), modules.data(), (DWORD)(modules.size() * sizeof(HMODULE)), &needed))
+        while (EnumProcessModules(GetCurrentProcess(), modules.data(), (DWORD)(modules.size() * sizeof(HMODULE)), &needed))
         {
             if (needed <= modules.size() * sizeof(HMODULE))
             {

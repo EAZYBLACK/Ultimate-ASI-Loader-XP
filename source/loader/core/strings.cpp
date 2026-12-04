@@ -5,8 +5,16 @@ namespace ual
 {
     bool IEquals(std::wstring_view a, std::wstring_view b)
     {
-        return a.size() == b.size() &&
-               (a.empty() || CompareStringOrdinal(a.data(), (int)a.size(), b.data(), (int)b.size(), TRUE) == CSTR_EQUAL);
+        if (a.size() != b.size()) return false;
+        for (size_t i = 0; i < a.size(); ++i)
+        {
+            wchar_t ca = a[i];
+            wchar_t cb = b[i];
+            if (ca >= L'A' && ca <= L'Z') ca += 32;
+            if (cb >= L'A' && cb <= L'Z') cb += 32;
+            if (ca != cb) return false;
+        }
+        return true;
     }
 
     bool IStartsWith(std::wstring_view s, std::wstring_view prefix)
@@ -35,9 +43,9 @@ namespace ual
         if (s.empty()) return {};
         int n = MultiByteToWideChar(cp, flags, s.data(), (int)s.size(), nullptr, 0);
         if (n <= 0) return {};
-        std::wstring w(n, L'\0');
-        MultiByteToWideChar(cp, flags, s.data(), (int)s.size(), w.data(), n);
-        return w;
+        std::wstring out(n, L'\0');
+        MultiByteToWideChar(cp, flags, s.data(), (int)s.size(), out.data(), n);
+        return out;
     }
 
     static std::string FromWide(UINT cp, std::wstring_view s)

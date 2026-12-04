@@ -9,7 +9,6 @@
 #include <psapi.h>
 #include <cstdint>
 #include <mutex>
-#include <stacktrace>
 #include <string>
 #include <vector>
 
@@ -54,7 +53,7 @@ namespace
     {
         HMODULE modules[1024];
         DWORD needed = 0;
-        K32EnumProcessModules(GetCurrentProcess(), modules, sizeof(modules), &needed);
+        EnumProcessModules(GetCurrentProcess(), modules, sizeof(modules), &needed);
         for (DWORD i = 0; i < needed / sizeof(HMODULE) && i < 1024; ++i)
             if (GetProcAddress(modules[i], "IsUltimateASILoader")) return modules[i];
         return nullptr;
@@ -132,10 +131,12 @@ namespace
     // Ultimate ASI Loader is on the call stack while it loads the plugin.
     bool LoadedByUltimateASILoader()
     {
-        for (const auto& frame : std::stacktrace::current())
+        void* ual_frames[62];
+        USHORT ual_n = CaptureStackBackTrace(0, 62, ual_frames, nullptr);
+        for (USHORT ual_i = 0; ual_i < ual_n; ++ual_i)
         {
             HMODULE m = nullptr;
-            if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)frame.native_handle(), &m) &&
+            if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)ual_frames[ual_i], &m) &&
                 GetProcAddress(m, "IsUltimateASILoader"))
                 return true;
         }

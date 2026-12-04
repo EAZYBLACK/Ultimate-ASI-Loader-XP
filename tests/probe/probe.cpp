@@ -50,7 +50,7 @@ static int CountUalModules()
 {
     HMODULE mods[1024];
     DWORD needed = 0;
-    if (!K32EnumProcessModules(GetCurrentProcess(), mods, sizeof(mods), &needed))
+    if (!EnumProcessModules(GetCurrentProcess(), mods, sizeof(mods), &needed))
         return -1;
     int n = 0;
     for (DWORD i = 0; i < needed / sizeof(HMODULE) && i < 1024; ++i)

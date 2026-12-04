@@ -21,7 +21,6 @@ namespace ual::ui::taskdialog
             MouseWatch mouse;
             HHOOK messageHook = nullptr; // this thread only
             HICON taskbarIcon = nullptr;
-            const std::vector<ErrorAction>* actions = nullptr;
         } g_dialog;
 
         void Unhook()
@@ -97,11 +96,6 @@ namespace ual::ui::taskdialog
                 break;
             case TDN_BUTTON_CLICKED:
                 StopCountdown();
-                if (g_dialog.actions && (int)wp > kFirstButton && (int)wp <= kFirstButton + (int)g_dialog.actions->size())
-                {
-                    RunAction(hwnd, (*g_dialog.actions)[wp - kFirstButton - 1]);
-                    return S_FALSE; // stays open
-                }
                 break;
             case TDN_HYPERLINK_CLICKED:
                 OpenUrl(hwnd, (LPCWSTR)lp);
@@ -128,32 +122,32 @@ namespace ual::ui::taskdialog
         }
     }
 
-    bool ShowError(const std::wstring& header, const std::wstring& content, const std::vector<ErrorAction>& actions)
+    bool Supported()
     {
-        std::vector<TASKDIALOG_BUTTON> buttons;
-        for (size_t i = 0; i < actions.size(); ++i) buttons.push_back({ kFirstButton + 1 + (int)i, actions[i].caption.c_str() });
-        buttons.push_back({ kFirstButton, L"Continue" });
+        return LOBYTE(LOWORD(GetVersion())) >= 6;
+    }
+
+    bool ShowError(const std::wstring& header, const std::wstring& content)
+    {
+        if (!Supported()) return false;
+        TASKDIALOG_BUTTON buttons[] = { { kFirstButton, L"Continue" } };
         TASKDIALOGCONFIG tdc{ sizeof(tdc) };
-        // with actions, a row of push buttons instead of a stack of command links
-        tdc.dwFlags = (actions.empty() ? TDF_USE_COMMAND_LINKS : 0) | TDF_ENABLE_HYPERLINKS | TDF_SIZE_TO_CONTENT | TDF_CAN_BE_MINIMIZED;
-        tdc.pButtons = buttons.data();
-        tdc.cButtons = (UINT)buttons.size();
-        tdc.nDefaultButton = kFirstButton;
+        tdc.dwFlags = TDF_USE_COMMAND_LINKS | TDF_ENABLE_HYPERLINKS | TDF_SIZE_TO_CONTENT | TDF_CAN_BE_MINIMIZED;
+        tdc.pButtons = buttons;
+        tdc.cButtons = _countof(buttons);
         tdc.pszWindowTitle = kTitle;
         tdc.pszMainInstruction = header.c_str();
         tdc.pszContent = content.c_str();
         tdc.pfCallback = DialogProc;
         SetMainIcon(tdc, TD_ERROR_ICON);
         g_dialog.countdown = false;
-        g_dialog.actions = &actions;
         int clicked = 0;
-        bool shown = SUCCEEDED(TaskDialogIndirect(&tdc, &clicked, nullptr, nullptr));
-        g_dialog.actions = nullptr;
-        return shown;
+        return SUCCEEDED(TaskDialogIndirect(&tdc, &clicked, nullptr, nullptr));
     }
 
     bool ChooseOverloadFolder(const std::vector<Choice>& choices, int& result)
     {
+        if (!Supported()) return false;
         std::vector<std::wstring> texts;
         std::vector<TASKDIALOG_BUTTON> buttons;
         texts.reserve(choices.size());

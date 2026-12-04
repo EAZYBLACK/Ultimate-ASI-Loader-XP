@@ -73,7 +73,7 @@ namespace ual::vfs
                 if (depth > 64) return; // symbolic link loops
                 std::wstring dir = relOriginal.empty() ? root : root + L"\\" + relOriginal;
                 WIN32_FIND_DATAW fd;
-                HANDLE h = FindFirstFileExW((dir + L"\\*").c_str(), FindExInfoBasic, &fd, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
+                HANDLE h = FindFirstFileExW((dir + L"\\*").c_str(), FindExInfoStandard, &fd, FindExSearchNameMatch, nullptr, 0);
                 if (h == INVALID_HANDLE_VALUE) return;
                 dirs[relKey];
                 std::vector<std::pair<std::wstring, std::wstring>> subdirs;

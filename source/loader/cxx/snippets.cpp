@@ -7,6 +7,7 @@
 #include "../crash/crashdump.hpp"
 #include "../ui/dialogs.hpp"
 #include <windows.h>
+#include "../core/vista_compat.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <memory>
@@ -73,7 +74,7 @@ namespace ual::cxx
         // called from crash reports and the exception handler, so it must not wait
         bool Locate(const void* address, std::wstring& path, cxxsnippets::SourceLocation& where)
         {
-            if (!TryAcquireSRWLockShared(&g_lock)) return false;
+            if (!vista::TryAcquireSRWLockShared(&g_lock)) return false;
             bool found = false;
             for (const auto& s : g_snippets)
             {
@@ -342,7 +343,7 @@ namespace ual::cxx
         std::wstring base = dir;
         while (!base.empty() && (base.back() == L'\\' || base.back() == L'/')) base.pop_back();
         WIN32_FIND_DATAW fd;
-        HANDLE h = FindFirstFileExW((base + L"\\*.cxx").c_str(), FindExInfoBasic, &fd, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
+        HANDLE h = FindFirstFileExW((base + L"\\*.cxx").c_str(), FindExInfoStandard, &fd, FindExSearchNameMatch, nullptr, 0);
         if (h == INVALID_HANDLE_VALUE)
         {
             if (GetSettings().cxxHotReload && DirectoryExists(base)) // watch for snippets added later

@@ -28,7 +28,7 @@ namespace ual::vfs
     {
         std::vector<Package> packages;
         WIN32_FIND_DATAW fd;
-        HANDLE h = FindFirstFileExW((dir + L"\\*").c_str(), FindExInfoBasic, &fd, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
+        HANDLE h = FindFirstFileExW((dir + L"\\*").c_str(), FindExInfoStandard, &fd, FindExSearchNameMatch, nullptr, 0);
         if (h == INVALID_HANDLE_VALUE) return packages;
         std::map<std::wstring, std::vector<std::pair<uint64_t, std::wstring>>> groups; // lower base -> (part, path)
         std::map<std::wstring, std::wstring> displayBase;

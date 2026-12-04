@@ -1,5 +1,6 @@
 #include "hooks.hpp"
 #include <MinHook.h>
+#include <cwchar>
 #include <mutex>
 #include <vector>
 
@@ -12,6 +13,7 @@ namespace ual
         void* Target(const HookSpec& h)
         {
             HMODULE m = GetModuleHandleW(h.module);
+            if (!m && h.module && !_wcsicmp(h.module, L"kernelbase.dll")) m = GetModuleHandleW(L"kernel32.dll");
             return m ? (void*)GetProcAddress(m, h.function) : nullptr;
         }
     }

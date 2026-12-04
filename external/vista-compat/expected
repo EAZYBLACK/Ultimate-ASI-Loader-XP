@@ -1,0 +1,11 @@
+#pragma once
+#include "tl_expected.hpp"
+
+namespace std
+{
+    using tl::bad_expected_access;
+    using tl::expected;
+    using tl::unexpect;
+    using tl::unexpect_t;
+    using tl::unexpected;
+}

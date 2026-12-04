@@ -13,6 +13,11 @@ newoption {
    default     = "8.0.0",
 }
 
+newoption {
+   trigger     = "no-xp",
+   description = "Build the Win32 binaries without Windows XP support",
+}
+
 -- version resource ---------------------------------------------------------
 
 local function parse_version(s)
@@ -72,6 +77,9 @@ workspace "Ultimate-ASI-Loader"
    staticruntime "On"
    targetdir "bin/%{cfg.platform}/%{cfg.buildcfg}"
 
+   defines { "PSAPI_VERSION=1" }
+   links { "psapi" }
+   includedirs { "external/vista-compat" }
    defines { "rsc_CompanyName=\"ThirteenAG\"" }
    -- no ';' here, MSBuild separates preprocessor definitions with it
    defines { "rsc_LegalCopyright=\"Copyright (C) ThirteenAG. MIT License\"" }
@@ -94,6 +102,19 @@ workspace "Ultimate-ASI-Loader"
       optimize "On"
       symbols "On" -- the release zips embed the PDB and crash reports resolve symbols from it
    filter {}
+
+   if not _OPTIONS["no-xp"] then
+      filter "platforms:Win32"
+         defines { "UAL_XP" }
+      filter { "platforms:Win32", "kind:not StaticLib" }
+         linkoptions { "/SUBSYSTEM:WINDOWS,5.01", "\"" .. path.getabsolute("external/YY-Thunks/objs/x86/YY_Thunks_for_WinXP.obj") .. "\"" }
+      filter { "platforms:Win32", "kind:SharedLib" }
+         entrypoint "DllMainCRTStartupForYY_Thunks"
+         linkoptions { "/ALTERNATENAME:_YY_ThunksOriginalDllMainCRTStartup@12=__DllMainCRTStartup@12" }
+      filter { "platforms:Win32", "kind:ConsoleApp" }
+         linkoptions { "/SUBSYSTEM:CONSOLE,5.01" }
+      filter {}
+   end
 
 -- loader --------------------------------------------------------------------
 

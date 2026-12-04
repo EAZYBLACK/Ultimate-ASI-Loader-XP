@@ -18,6 +18,19 @@ namespace ual::ui
         return s;
     }
 
+    std::wstring PluginErrorHeader(const std::wstring& fileName, unsigned long error)
+    {
+        return L"Unable to load " + fileName + L". Error: " + std::to_wstring(error);
+    }
+
+    std::wstring PluginErrorContent(unsigned long error)
+    {
+        if (error != ERROR_MOD_NOT_FOUND) return {};
+        return std::wstring(L"This ASI file requires a dependency that is missing from your system. To identify the missing dependency, download and run "
+                            L"the free, open-source app, <a href=\"") + kDependenciesUrl + L"/releases/latest\">Dependencies</a>.\n\n<a href=\"" +
+               kDependenciesUrl + L"\">" + kDependenciesUrl + L"</a>";
+    }
+
     HICON ExecutableIcon()
     {
         wchar_t exe[MAX_PATH];
@@ -29,34 +42,6 @@ namespace ual::ui
     void OpenUrl(HWND owner, const wchar_t* url)
     {
         if (url && (!_wcsnicmp(url, L"https://", 8) || !_wcsnicmp(url, L"http://", 7))) ShellExecuteW(owner, L"open", url, nullptr, nullptr, SW_SHOWNORMAL);
-    }
-
-    void RunAction(HWND owner, const ErrorAction& action)
-    {
-        switch (action.kind)
-        {
-            case ErrorAction::Kind::OpenUrl: OpenUrl(owner, action.target.c_str()); break;
-            case ErrorAction::Kind::ShowFile:
-            {
-                std::wstring args = L"/select,\"" + action.target + L"\"";
-                ShellExecuteW(owner, nullptr, L"explorer.exe", args.c_str(), nullptr, SW_SHOWNORMAL);
-                break;
-            }
-            case ErrorAction::Kind::CopyText:
-            {
-                if (!OpenClipboard(owner)) break;
-                EmptyClipboard();
-                size_t bytes = (action.target.size() + 1) * sizeof(wchar_t);
-                if (HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, bytes))
-                {
-                    memcpy(GlobalLock(memory), action.target.c_str(), bytes);
-                    GlobalUnlock(memory);
-                    if (!SetClipboardData(CF_UNICODETEXT, memory)) GlobalFree(memory);
-                }
-                CloseClipboard();
-                break;
-            }
-        }
     }
 
     void MouseWatch::Start()
@@ -84,7 +69,7 @@ namespace ual::ui
     namespace
     {
         // last resort, for packaged (UWP) processes and where task dialogs fail
-        void MessageBoxError(const std::wstring& header, const std::wstring& content, const std::vector<ErrorAction>& actions)
+        void MessageBoxError(const std::wstring& header, const std::wstring& content)
         {
             // <a href="url">label</a> -> label
             std::wstring plain;
@@ -106,8 +91,6 @@ namespace ual::ui
                 }
                 plain += content[i++];
             }
-            for (const auto& a : actions)
-                if (a.kind == ErrorAction::Kind::OpenUrl) plain += L"\n\n" + a.caption + L":\n" + a.target;
             std::wstring text = header;
             if (!plain.empty()) text += L"\n\n" + plain;
             MessageBoxW(nullptr, text.c_str(), kTitle, MB_OK | MB_ICONERROR);
@@ -129,37 +112,41 @@ namespace ual::ui
 
     namespace
     {
-        void ShowErrorNow(const std::wstring& header, const std::wstring& content, const std::vector<ErrorAction>& actions)
+        void ShowErrorNow(const std::wstring& header, const std::wstring& content)
         {
             if (!IsPackagedProcess())
             {
-                if (GetSettings().modernUI && modern::ShowError(header, content, actions)) return;
-                if (taskdialog::ShowError(header, content, actions)) return;
+                if (GetSettings().modernUI && modern::ShowError(header, content)) return;
+                if (taskdialog::ShowError(header, content)) return;
             }
-            MessageBoxError(header, content, actions);
+            MessageBoxError(header, content);
         }
     }
 
     // No window is shown under the loader lock (plugins loaded from DllMain). Any window can deadlock there,
     // e.g. when accessibility tools query it and the threads that would answer can't start.
 
-    void ShowError(const std::wstring& header, const std::wstring& content, const std::vector<ErrorAction>& actions)
+    void ShowError(const std::wstring& header, const std::wstring& content)
     {
-        if (!LoaderLockHeldByThisThread()) return ShowErrorNow(header, content, actions);
+        if (!LoaderLockHeldByThisThread()) return ShowErrorNow(header, content);
         // the thread starts once the loader lock is released
         struct Args
         {
             std::wstring header, content;
-            std::vector<ErrorAction> actions;
         };
-        auto args = new Args{ header, content, actions };
+        auto args = new Args{ header, content };
         HANDLE t = CreateThread(nullptr, 0, [](LPVOID p) -> DWORD {
             std::unique_ptr<Args> a((Args*)p);
-            ShowErrorNow(a->header, a->content, a->actions);
+            ShowErrorNow(a->header, a->content);
             return 0;
         }, args, 0, nullptr);
         if (t) CloseHandle(t);
         else delete args;
+    }
+
+    void ShowPluginLoadError(const std::wstring& fileName, unsigned long error)
+    {
+        ShowError(PluginErrorHeader(fileName, error), IsPackagedProcess() ? std::wstring() : PluginErrorContent(error));
     }
 
     int ChooseOverloadFolder(const std::vector<Choice>& choices)

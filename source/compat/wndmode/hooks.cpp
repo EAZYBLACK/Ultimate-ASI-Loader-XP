@@ -187,7 +187,7 @@ namespace wndmode
         ScopedCs lock(g_hookCs);
         HMODULE mods[1024];
         DWORD needed = 0;
-        if (K32EnumProcessModules(GetCurrentProcess(), mods, sizeof(mods), &needed))
+        if (EnumProcessModules(GetCurrentProcess(), mods, sizeof(mods), &needed))
         {
             for (DWORD i = 0; i < needed / sizeof(HMODULE) && i < 1024; ++i)
             {

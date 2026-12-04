@@ -1,6 +1,7 @@
 #include "proxy.hpp"
 #include "bink.hpp"
 #include "../core/loader.hpp"
+#include "../core/vista_compat.hpp"
 #include "../core/paths.hpp"
 #include "../core/pe.hpp"
 #include "../core/strings.hpp"
@@ -233,7 +234,7 @@ namespace ual::proxy
         {
             // A DllMain thread-attach call holds the loader lock that the loading thread's LoadLibrary needs,
             // so waiting here would never end. The hooked function itself doesn't need the original.
-            if (!TryAcquireSRWLockExclusive(&g_loadLock)) return;
+            if (!vista::TryAcquireSRWLockExclusive(&g_loadLock)) return;
         }
         else
         {
